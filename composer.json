@@ -1,0 +1,10 @@
+{
+    "name": "formacion/gestion-citas",
+    "description": "Sistema de gestión de citas odontológicas",
+    "autoload": {
+        "psr-4": {
+            "Formacion\\GestionCitas\\": "src/"
+        }
+    },
+    "require": {}
+}
