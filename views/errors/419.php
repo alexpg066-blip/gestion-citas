@@ -1,0 +1,2 @@
+<section class="empty-state"><h1>Sesión expirada</h1><p>El formulario no pudo validarse. Regrese a la página 
+anterior e inténtelo nuevamente.</p><a class="button primary" href="<?= e(url('/')) ?>">Ir al inicio</a></section>

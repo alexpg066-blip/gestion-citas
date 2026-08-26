@@ -1,0 +1,1 @@
+<section class="empty-state"><h1>404</h1><p>El recurso solicitado no existe.</p><a class="button primary" href="<?= e(url('/')) ?>">Ir al inicio</a></section>
