@@ -20,6 +20,7 @@ $errorFlash = flash('error');
         <?php if (Auth::check()): ?>
             <nav aria-label="Navegación principal">
                 <a href="<?= e(url('/')) ?>">Inicio</a>
+                <a href="<?= e(url('/doctors')) ?>">Medicos</a>
                 <a href="<?= e(url('/patients')) ?>">Pacientes</a>
                 <a href="<?= e(url('/appointments')) ?>">Citas</a>
                 <a href="<?= e(url('/appointments/create')) ?>">Asignar cita</a>
