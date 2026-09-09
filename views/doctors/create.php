@@ -1,4 +1,4 @@
-<section class="page-header"><div><h1>Registrar paciente</h1><p>Complete los datos 
+<section class="page-header"><div><h1>Registrar Medico</h1><p>Complete los datos 
 obligatorios.</p></div></section>
 <form class="panel form-grid" method="post" action="<?= e(url('/doctors')) ?>" novalidate>
     <?= csrf_field() ?>

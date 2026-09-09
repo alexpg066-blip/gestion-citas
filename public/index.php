@@ -60,9 +60,15 @@ try {
     $router->get('/doctors', [$doctorController, 'index']);
     $router->get('/doctors/create', [$doctorController, 'create']);
     $router->post('/doctors', [$doctorController, 'store']);
+    $router->get('/doctors/{id}/edit', [$doctorController, 'edit']);
+    $router->post('/doctors/{id}', [$doctorController, 'update']);
+    $router->post('/doctors/{id}/delete', [$doctorController, 'delete']);
     $router->get('/patients', [$patientController, 'index']);
     $router->get('/patients/create', [$patientController, 'create']);
     $router->post('/patients', [$patientController, 'store']);
+    $router->get('/patients/{id}/edit',[$patientController, 'edit'] ); 
+    $router->post('/patients/{id}',[$patientController, 'update'] );
+    $router->post('/patients/{id}/delete',[$patientController,'delete'] );
     $router->get('/appointments', [$appointmentController, 'index']);
     $router->get('/appointments/create', [$appointmentController, 'create']);
     $router->post('/appointments', [$appointmentController, 'store']);

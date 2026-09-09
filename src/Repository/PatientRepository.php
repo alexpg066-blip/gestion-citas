@@ -7,9 +7,9 @@ final class PatientRepository
     public function __construct(private PDO $pdo)
     {
     }
-    public function search(string $term = ''): array
+    public function search(string $term = '',  ): array
     {
-        if ($term === '') {
+        if ($term === '' or $term === null) {
             return $this->pdo->query(
                 'SELECT * FROM patients ORDER BY last_name, first_name LIMIT 100'
             )->fetchAll();
@@ -19,6 +19,8 @@ final class PatientRepository
                  WHERE document_number LIKE :document_term
                      OR first_name LIKE :first_name_term
                      OR last_name LIKE :last_name_term
+                     OR phone LIKE :phone_term
+                     OR active LIKE :active_term
                      OR CONCAT(first_name, " ", last_name) LIKE :full_name_term
              ORDER BY last_name, first_name
              LIMIT 100'
@@ -28,6 +30,8 @@ final class PatientRepository
                 'document_term' => $searchTerm,
                 'first_name_term' => $searchTerm,
                 'last_name_term' => $searchTerm,
+                'phone_term' => $searchTerm,
+                'active_term' => $searchTerm,
                 'full_name_term' => $searchTerm
           ]);
         return $statement->fetchAll();
@@ -91,6 +95,16 @@ final class PatientRepository
                 'sex' => $data['sex'],        
                 'phone' => $data['phone'],        
                 'email' => $data['email'],    
+                ]); 
+    }
+    public function delete(int $id): bool 
+    {    
+        $statement = $this->pdo->prepare(        
+            'DELETE FROM patients        
+             WHERE id = :id'    
+             );    
+             return $statement->execute([        
+                'id' => $id    
                 ]); 
     }
 }

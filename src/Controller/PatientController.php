@@ -94,4 +94,94 @@ DateTimeImmutable('today')) {
         }
         return $errors;
     }
+    public function edit(int $id): void 
+    {    
+        Auth::requireLogin();    
+        $patient = $this->patients->findById($id);    
+        if ($patient === null) {        
+            http_response_code(404);        
+            echo 'Paciente no encontrado.';        
+            return;    
+        }    
+        View::render('patients/edit', [        
+            'title' => 'Editar paciente',        
+            'data' => $patient,        
+            'errors' => [],    
+            ])
+            ; 
+    }
+    public function update(int $id): void 
+    {    
+        Auth::requireLogin();    
+        Csrf::requireValid($_POST['_token'] ?? null);    
+        $patient = $this->patients->findById($id);    
+        if ($patient === null) {        
+            http_response_code(404);        
+            echo 'Paciente no encontrado.';        
+            return;
+        }
+        $data = [        
+            'document_type' => strtoupper(trim((string) ($_POST['document_type'] ?? 'CC'))),        
+            'document_number' => strtoupper(trim((string) ($_POST['document_number'] ?? ''))),        
+            'first_name' => trim((string) ($_POST['first_name'] ?? '')),        
+            'last_name' => trim((string) ($_POST['last_name'] ?? '')),        
+            'birth_date' => trim((string) ($_POST['birth_date'] ?? '')),        
+            'sex' => strtoupper(trim((string) ($_POST['sex'] ?? ''))),        
+            'phone' => trim((string) ($_POST['phone'] ?? '')) ?: null,        
+            'email' => mb_strtolower(trim((string) ($_POST['email'] ?? ''))) ?: null,    
+            ];    
+            $errors = $this->validate($data);    
+            if ($errors !== []) {        
+                View::render('patients/edit', [            
+                    'title' => 'Editar paciente',            
+                    'data' => $data,            
+                    'errors' => $errors,        
+                    ]);        
+                    return;    
+            }    
+            try {        
+                $this->patients->update($id, $data);    
+                } catch (PDOException $exception) {        
+                    if ($exception->getCode() === '23000') {            
+                        $errors['document_number'] =                
+                        'Ya existe otro paciente con ese documento.';            
+                        View::render('patients/edit', [                
+                            'title' => 'Editar paciente',                
+                            'data' => $data,                
+                            'errors' => $errors,            
+                            ]);            
+                            return;        
+                    }        
+                    throw $exception;    
+                    }    
+                    flash('success', 'Paciente actualizado correctamente.');    
+                    redirect('/patients'); 
+    }
+    public function delete(int $id): void 
+    {    
+        Auth::requireLogin();    
+        Csrf::requireValid($_POST['_token'] ?? null);    
+        $patient = $this->patients->findById($id);    
+        if ($patient === null) {        
+            http_response_code(404);        
+            echo 'Paciente no encontrado.';        
+            return;    
+            }    
+            try {        
+                $this->patients->delete($id);        
+                flash('success', 'Paciente eliminado correctamente.');        
+                redirect('/patients');    
+                
+                } catch (PDOException $exception) {        
+                    if ($exception->getCode() === '23000') {            
+                        flash(                
+                            'error',                
+                            'No se puede eliminar el paciente porque tiene información relacionada'            
+                            );            
+                            redirect('/patients');            
+                            return;        
+                            }        
+                            throw $exception;    
+                            } 
+    }
 }

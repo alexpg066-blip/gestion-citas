@@ -16,10 +16,12 @@ final class DoctorController
     {
         Auth::requireLogin();
         $term = trim((string) ($_GET['q'] ?? ''));
+        $status = trim((string) ($_GET['status'] ?? ''));
         View::render('doctors/index', [
             'title' => 'Medicos',
-            'doctors' => $this->doctors->search($term),
+            'doctors' => $this->doctors->search($term, $status),
             'term' => $term,
+            'status' => $status,
         ]);
     }
     public function create(): void
@@ -80,5 +82,88 @@ final class DoctorController
             $errors['active'] = 'Seleccione un estado válido.';
         }
         return $errors;
+    }
+    public function edit(int $id): void
+    {
+        Auth::requireLogin();
+        $doctor = $this->doctors->findById($id);
+        if ($doctor === null) {
+            http_response_code(404);
+            echo 'Médico no encontrado.';
+            return;
+        }
+        View::render('doctors/edit', [
+            'title' => 'Editar médico',
+            'data' => $doctor,
+            'errors' => [],
+        ]);
+    }
+    public function update(int $id): void
+    {
+        Auth::requireLogin();
+        Csrf::requireValid($_POST['_token'] ?? null);
+        $doctor = $this->doctors->findById($id);
+        if ($doctor === null) {
+            http_response_code(404);
+            echo 'Médico no encontrado.';
+            return;
+        }
+        $data = [
+            'license_number' => strtoupper(trim((string) ($_POST['license_number'] ?? ''))),
+            'first_name' => trim((string) ($_POST['first_name'] ?? '')),
+            'last_name' => trim((string) ($_POST['last_name'] ?? '')),
+            'specialty' => trim((string) ($_POST['speciality'] ?? '')),
+            'active' => strtoupper(trim((string) ($_POST['active'] ?? ''))),
+        ];
+        $errors = $this->validate($data);
+        if ($errors !== []) {
+            View::render('doctors/edit',[
+                'data' => $data,
+                'errors' => $errors,
+                'title' => 'Editar médico',
+            ]);
+            return;
+        }
+        try {
+            $this->doctors->update($id, $data);
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                $errors['license_number'] = 'Ya existe un médico con ese número de licencia.';
+                
+                View::render('doctors/edit',[
+                    'data' => $data,
+                    'errors' => $errors,
+                    'title' => 'Editar médico',
+                ]);
+                return;
+            }
+            throw $exception;
+        }
+        flash('success', 'Médico actualizado correctamente.');
+        redirect('/doctors');
+    }
+    public function delete(int $id): void
+    {
+        Auth::requireLogin();
+        Csrf::requireValid($_POST['_token'] ?? null);
+        $doctor = $this->doctors->findById($id);
+        if ($doctor === null) {
+            http_response_code(404);
+            echo 'Médico no encontrado.';
+            return;
+        }
+        try {
+            $this->doctors->delete($id);
+            flash('success', 'Médico eliminado correctamente.');
+            redirect('/doctors');
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                flash('error', 'No se puede eliminar el médico porque tiene citas asociadas.');
+            }
+           redirect('/doctors');
+            return;
+        }
+        throw new $exception;
+        
     }
 }   

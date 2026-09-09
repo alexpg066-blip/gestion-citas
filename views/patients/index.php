@@ -9,7 +9,7 @@
 </form>
 <div class="table-wrap">
 <table>
- <thead><tr><th>Documento</th><th>Paciente</th><th>Nacimiento</th><th>Contacto</th></tr></thead>
+ <thead><tr><th>Documento</th><th>Paciente</th><th>Nacimiento</th><th>Contacto</th><th>Acciones</th></tr></thead>
  <tbody>
  <?php foreach ($patients as $patient): ?>
  <tr>
@@ -17,7 +17,24 @@
  <td><?= e($patient['first_name'] . ' ' . $patient['last_name']) ?></td>
  <td><?= e(format_date($patient['birth_date'])) ?></td>
  <td><?= e($patient['phone'] ?: $patient['email'] ?: 'Sin dato') ?></td>
+ <td>
+ <a class="button secondary" href="<?= e(url('/patients/' . $patient['id'] . '/edit')) ?>"    > Editar </a>
+ <form 
+ method="POST" 
+ action="<?= e(url('/patients/' . $patient['id'] . '/delete')) ?>"
+ style="display: inline;"
+ data-confirm="¿Está seguro de eliminar este paciente?"
+>
+    <?= csrf_field() ?>
+
+    <button type="submit" class="button danger">
+        Eliminar
+    </button>
+</form> 
+</td>
  </tr>
+<!-- datos del paciente -->    
+ 
  <?php endforeach; ?>
  <?php if ($patients === []): ?><tr><td colspan="4">No se encontraron pacientes.</td></tr><?php endif; ?>
  </tbody>

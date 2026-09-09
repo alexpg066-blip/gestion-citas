@@ -7,12 +7,21 @@ final class DoctorRepository
     public function __construct(private PDO $pdo)
     { 
     }
-    public function search(string $term = ''): array
+    public function search(string $term = '', string $status = ''): array
     {
         if ($term === '') {
             return $this->pdo->query(
                 'SELECT id, license_number, first_name, last_name, specialty, active
                  FROM doctors
+                 ORDER BY last_name, first_name
+                 LIMIT 100'
+            )->fetchAll();
+        }
+        if ($status !== '') {
+            return $this->pdo->query(
+                'SELECT id, license_number, first_name, last_name, specialty, active
+                 FROM doctors
+                 WHERE active = ' . (int) $status . '
                  ORDER BY last_name, first_name
                  LIMIT 100'
             )->fetchAll();
@@ -23,6 +32,7 @@ final class DoctorRepository
                  WHERE license_number LIKE :license_term
                      OR first_name LIKE :first_name_term
                      OR last_name LIKE :last_name_term
+                     OR active LIKE :active_term
                         OR CONCAT(first_name, " ", last_name) LIKE :full_name_term
              ORDER BY last_name, first_name
              LIMIT 100'
@@ -32,6 +42,7 @@ final class DoctorRepository
                 'license_term' => $searchTerm,
                 'first_name_term' => $searchTerm,
                 'last_name_term' => $searchTerm,
+                'active_term' => $searchTerm,
                 'full_name_term' => $searchTerm
           ]);
         return $statement->fetchAll();
@@ -65,5 +76,44 @@ final class DoctorRepository
         $statement->execute(['id' => $id]);
         $doctor = $statement->fetch();
         return $doctor === false ? null : $doctor;
+    }
+    public function findById(int $id): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, license_number, first_name, last_name, specialty, active
+             FROM doctors WHERE id = :id LIMIT 1'
+        );
+        $statement->execute(['id' => $id]);
+        $doctor = $statement->fetch();
+        return $doctor === false ? null : $doctor;
+    }
+    public function update(int $id, array $data): bool
+    {
+        $statement = $this->pdo->prepare(
+            'UPDATE doctors SET
+             license_number = :license_number,
+             first_name = :first_name,
+             last_name = :last_name,
+             specialty = :specialty,
+             active = :active
+             WHERE id = :id'
+        );
+        return $statement->execute([
+            'id' => $id,
+            'license_number' => $data['license_number'],
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'],
+            'specialty' => $data['specialty'],
+            'active' => $data['active'],
+        ]);
+    }
+    public function delete(int $id): bool
+    {
+        $statement = $this->pdo->prepare(
+            'DELETE FROM doctors WHERE id = :id'
+        );
+        return $statement->execute([
+            'id' => $id
+        ]);
     }
 }
