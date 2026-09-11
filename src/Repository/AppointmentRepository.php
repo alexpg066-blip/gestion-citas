@@ -53,39 +53,46 @@ final class AppointmentRepository
         return $appointment === false ? null : $appointment;
   }
     /** @return list<string> */
-    public function occupiedTimes(string $date, int $doctorId, int $roomId): array
+    public function occupiedTimes(string $date, int $doctorId, int $roomId, ?int $excludeAppointmentId = null): array
     {
-        $statement = $this->pdo->prepare(
-            "SELECT appointment_time
+        $sql = "SELECT appointment_time
              FROM appointments
              WHERE appointment_date = :date
                AND status = 'scheduled'
-               AND (doctor_id = :doctor_id OR room_id = :room_id)"
-        );
-        $statement->execute([
+               AND (doctor_id = :doctor_id OR room_id = :room_id)";
+        $params = [
             'date' => $date,
             'doctor_id' => $doctorId,
             'room_id' => $roomId,
-        ]);
+        ];
+        if ($excludeAppointmentId !== null) {
+            $sql .= ' AND id != :exclude_id';
+            $params['exclude_id'] = $excludeAppointmentId;
+        }
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
         return array_column($statement->fetchAll(), 'appointment_time');
     }
-    public function hasConflict(string $date, string $time, int $patientId, int $doctorId, int $roomId): bool
+    public function hasConflict(string $date, string $time, int $patientId, int $doctorId, int $roomId, ?int $excludeAppointmentId = null): bool
     {
-        $statement = $this->pdo->prepare(
-            "SELECT COUNT(*)
+        $sql = "SELECT COUNT(*)
              FROM appointments
              WHERE appointment_date = :date
                AND appointment_time = :time
                AND status = 'scheduled'
-               AND (patient_id = :patient_id OR doctor_id = :doctor_id OR room_id = :room_id)"
-        );
-        $statement->execute([
+               AND (doctor_id = :doctor_id OR room_id = :room_id)";
+        $params = [
             'date' => $date,
             'time' => $time,
-            'patient_id' => $patientId,
             'doctor_id' => $doctorId,
             'room_id' => $roomId,
-        ]);
+        ];
+        if ($excludeAppointmentId !== null) {
+            $sql .= ' AND id != :exclude_id';
+            $params['exclude_id'] = $excludeAppointmentId;
+        }
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
         return (int) $statement->fetchColumn() > 0;
     }
     public function create(array $data): int

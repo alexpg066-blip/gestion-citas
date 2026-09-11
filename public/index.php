@@ -73,6 +73,8 @@ try {
     $router->get('/appointments/create', [$appointmentController, 'create']);
     $router->post('/appointments', [$appointmentController, 'store']);
     $router->get('/appointments/{id}', [$appointmentController, 'show']);
+    $router->get('/appointments/{id}/reschedule', [$appointmentController, 'editReschedule']);
+    $router->post('/appointments/{id}/reschedule', [$appointmentController, 'updateReschedule']);
     $router->post('/appointments/{id}/cancel', [$appointmentController, 'cancel']);
     $router->post('/appointments/{id}/complete', [$appointmentController, 'complete']);
     $router->get('/api/availability', [$apiController, 'availability']);

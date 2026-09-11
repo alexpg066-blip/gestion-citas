@@ -15,6 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const time = document.querySelector('#appointment_time');
   const status = document.querySelector('#availability-status');
   if (!doctor || !room || !date || !time || !status) return;
+  const form = document.querySelector('#appointment-form, #reschedule-form');
+  const excludeId = form && form.dataset.appointmentId ? form.dataset.appointmentId : '';
   let requestController = null;
   async function loadAvailability() {
     time.innerHTML = '<option value="">Seleccione médico, consultorio y fecha</option>';
@@ -30,6 +32,9 @@ document.addEventListener('DOMContentLoaded', () => {
         room_id: room.value,
         date: date.value,
       });
+      if (excludeId) {
+        params.set('exclude_id', excludeId);
+      }
       const response = await fetch(`${appUrl('/api/availability')}?${params.toString()}`, {
         headers: { Accept: 'application/json' },
         signal: requestController.signal,

@@ -11,7 +11,7 @@
     <input id="q" name="q" value="<?= e($term) ?>" placeholder="Documento o nombre">
     <label class="sr-only" for="status">Estado</label>
     <select id="status" name="status">
-        <option value="">Todos</option>
+        <option value="">Seleccionar estado</option>
         <option value="1" <?= $status === '1' ? 'selected' : '' ?>>Activo</option>
         <option value="0" <?= $status === '0' ? 'selected' : '' ?>>Inactivo</option>
     </select>

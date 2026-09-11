@@ -9,7 +9,7 @@ final class DoctorRepository
     }
     public function search(string $term = '', string $status = ''): array
     {
-        if ($term === '') {
+        if ($term === '' && $status === '') {
             return $this->pdo->query(
                 'SELECT id, license_number, first_name, last_name, specialty, active
                  FROM doctors
@@ -17,7 +17,8 @@ final class DoctorRepository
                  LIMIT 100'
             )->fetchAll();
         }
-        if ($status !== '') {
+
+        if ($status !== '' && $term === '') {
             return $this->pdo->query(
                 'SELECT id, license_number, first_name, last_name, specialty, active
                  FROM doctors
@@ -26,27 +27,65 @@ final class DoctorRepository
                  LIMIT 100'
             )->fetchAll();
         }
+
+        if ($status === '' && $term !== '') {
+            return $this->searchByTerm($term);
+        }
+        if ($status !== '' && $term !== '') {
+            return $this->searchByTermAndStatus($term, (int) $status);
+        }
+
+        return $this->searchByTermAndStatus($term, (int) $status);
+    }
+
+    public function searchByTerm(string $term): array
+    {
         $statement = $this->pdo->prepare(
             'SELECT id, license_number, first_name, last_name, specialty, active
              FROM doctors
-                 WHERE license_number LIKE :license_term
-                     OR first_name LIKE :first_name_term
-                     OR last_name LIKE :last_name_term
-                     OR active LIKE :active_term
-                        OR CONCAT(first_name, " ", last_name) LIKE :full_name_term
+             WHERE license_number LIKE :license_term
+                OR first_name LIKE :first_name_term
+                OR last_name LIKE :last_name_term
              ORDER BY last_name, first_name
              LIMIT 100'
         );
-          $searchTerm = '%' . $term . '%';
-          $statement->execute([
-                'license_term' => $searchTerm,
-                'first_name_term' => $searchTerm,
-                'last_name_term' => $searchTerm,
-                'active_term' => $searchTerm,
-                'full_name_term' => $searchTerm
-          ]);
+
+        $searchTerm = '%' . $term . '%';
+        $statement->execute([
+            'license_term' => $searchTerm,
+            'first_name_term' => $searchTerm,
+            'last_name_term' => $searchTerm,
+        ]);
+
         return $statement->fetchAll();
     }
+
+    public function searchByTermAndStatus(string $term, int $status): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, license_number, first_name, last_name, specialty, active
+             FROM doctors
+             WHERE active = :status
+               AND (
+                   license_number LIKE :license_term
+                   OR first_name LIKE :first_name_term
+                   OR last_name LIKE :last_name_term
+               )
+             ORDER BY last_name, first_name
+             LIMIT 100'
+        );
+
+        $searchTerm = '%' . $term . '%';
+        $statement->execute([
+            'status' => $status,
+            'license_term' => $searchTerm,
+            'first_name_term' => $searchTerm,
+            'last_name_term' => $searchTerm,
+        ]);
+
+        return $statement->fetchAll();
+    }
+
     public function active(): array
     {
         return $this->pdo->query(

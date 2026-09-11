@@ -20,8 +20,9 @@ JSON_THROW_ON_ERROR);
         $date = trim((string) ($_GET['date'] ?? ''));
         $doctorId = (int) ($_GET['doctor_id'] ?? 0);
         $roomId = (int) ($_GET['room_id'] ?? 0);
+        $excludeAppointmentId = isset($_GET['exclude_id']) && $_GET['exclude_id'] !== '' ? (int) $_GET['exclude_id'] : null;
         echo json_encode([
-            'slots' => $this->service->availableSlots($date, $doctorId, $roomId),
+            'slots' => $this->service->availableSlots($date, $doctorId, $roomId, $excludeAppointmentId),
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 }

@@ -9,7 +9,7 @@
 </form>
 <div class="table-wrap">
 <table>
- <thead><tr><th>Documento</th><th>Paciente</th><th>Nacimiento</th><th>Contacto</th><th>Acciones</th></tr></thead>
+ <thead><tr><th>Documento</th><th>Paciente</th><th>Nacimiento</th><th>Contacto</th><th>Estado</th><th>Acciones</th></tr></thead>
  <tbody>
  <?php foreach ($patients as $patient): ?>
  <tr>
@@ -17,6 +17,7 @@
  <td><?= e($patient['first_name'] . ' ' . $patient['last_name']) ?></td>
  <td><?= e(format_date($patient['birth_date'])) ?></td>
  <td><?= e($patient['phone'] ?: $patient['email'] ?: 'Sin dato') ?></td>
+ <td><?= e(((int) ($patient['active'] ?? 1) === 1) ? 'Activo' : 'Inactivo') ?></td>
  <td>
  <a class="button secondary" href="<?= e(url('/patients/' . $patient['id'] . '/edit')) ?>"    > Editar </a>
  <form 

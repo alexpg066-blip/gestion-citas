@@ -126,6 +126,70 @@ final class AppointmentController
         }
         redirect('/appointments/' . (int) $id);
     }
+    public function editReschedule(string $id): void
+    {
+        Auth::requireLogin();
+        $appointment = $this->appointments->find((int) $id);
+        if ($appointment === null) {
+            http_response_code(404);
+            View::render('errors/404', ['title' => 'Cita no encontrada']);
+            return;
+        }
+        $this->renderReschedule((int) $id, [
+            'doctor_id' => (string) $appointment['doctor_id'],
+            'room_id' => (string) $appointment['room_id'],
+            'appointment_date' => $appointment['appointment_date'],
+            'appointment_time' => $appointment['appointment_time'],
+        ], [], $appointment);
+    }
+    public function updateReschedule(string $id): void
+    {
+        Auth::requireLogin();
+        Csrf::requireValid($_POST['_token'] ?? null);
+        $appointment = $this->appointments->find((int) $id);
+        if ($appointment === null) {
+            http_response_code(404);
+            View::render('errors/404', ['title' => 'Cita no encontrada']);
+            return;
+        }
+        $form = [
+            'doctor_id' => (int) ($_POST['doctor_id'] ?? 0),
+            'room_id' => (int) ($_POST['room_id'] ?? 0),
+            'appointment_date' => trim((string) ($_POST['appointment_date'] ?? '')),
+            'appointment_time' => trim((string) ($_POST['appointment_time'] ?? '')),
+        ];
+        $errors = [];
+        if ($this->doctors->findActive($form['doctor_id']) === null) {
+            $errors['doctor_id'] = 'Seleccione un médico activo.';
+        }
+        if ($this->rooms->findActive($form['room_id']) === null) {
+            $errors['room_id'] = 'Seleccione un consultorio activo.';
+        }
+        if ($form['appointment_date'] === '') {
+            $errors['appointment_date'] = 'Seleccione una fecha.';
+        }
+        if ($form['appointment_time'] === '') {
+            $errors['appointment_time'] = 'Seleccione una hora disponible.';
+        }
+        if ($errors !== []) {
+            $this->renderReschedule((int) $id, $form, $errors, $appointment);
+            return;
+        }
+        try {
+            $this->service->reschedule((int) $id, [
+                'doctor_id' => $form['doctor_id'],
+                'room_id' => $form['room_id'],
+                'appointment_date' => $form['appointment_date'],
+                'appointment_time' => $form['appointment_time'],
+            ]);
+        } catch (DomainException $exception) {
+            $errors['appointment_time'] = $exception->getMessage();
+            $this->renderReschedule((int) $id, $form, $errors, $appointment);
+            return;
+        }
+        flash('success', 'La cita fue reprogramada correctamente.');
+        redirect('/appointments/' . $id);
+    }
     private function renderCreate(array $data, array $errors): void
     {
         View::render('appointments/create', [
@@ -136,6 +200,20 @@ final class AppointmentController
             'errors' => $errors,
             'minimumDate' => (new DateTimeImmutable('today'))->format('Y-m-d'),
             'maximumDate' => (new DateTimeImmutable('+90 days'))->format('Y-m-d'),
+        ]);
+    }
+    private function renderReschedule(int $appointmentId, array $data, array $errors, array $appointment): void
+    {
+        View::render('appointments/reschedule', [
+            'title' => 'Reprogramar cita',
+            'appointment' => $appointment,
+            'doctors' => $this->doctors->active(),
+            'rooms' => $this->rooms->active(),
+            'data' => $data,
+            'errors' => $errors,
+            'minimumDate' => (new DateTimeImmutable('today'))->format('Y-m-d'),
+            'maximumDate' => (new DateTimeImmutable('+90 days'))->format('Y-m-d'),
+            'appointmentId' => $appointmentId,
         ]);
     }
 }

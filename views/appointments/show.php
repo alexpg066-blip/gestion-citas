@@ -28,15 +28,14 @@ endif; ?>
 <?php $appointmentMoment = new DateTimeImmutable($appointment['appointment_date'] . ' ' . 
 $appointment['appointment_time']); ?>
 <div class="actions">
+    <a class="button secondary" href="<?= e(url('/appointments/' . $appointment['id'] . '/reschedule')) ?>">Reprogramar cita</a>
     <?php if ($appointmentMoment <= new DateTimeImmutable('now')): ?>
-    <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/complete')) ?>" data
-confirm="¿Confirma que la cita fue atendida?">
+    <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/complete')) ?>" data-confirm="¿Confirma que la cita fue atendida?">
         <?= csrf_field() ?>
         <button class="button success" type="submit">Marcar atendida</button>
     </form>
     <?php endif; ?>
-    <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/cancel')) ?>" data-confirm="¿Está 
-seguro de cancelar esta cita?">
+    <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/cancel')) ?>" data-confirm="¿Está seguro de cancelar esta cita?">
         <?= csrf_field() ?>
         <button class="button danger" type="submit">Cancelar cita</button>
     </form>

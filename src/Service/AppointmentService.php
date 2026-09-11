@@ -23,7 +23,7 @@ $schedule */
     ) {
     }
     /** @return list<string> */
-    public function availableSlots(string $date, int $doctorId, int $roomId): array
+    public function availableSlots(string $date, int $doctorId, int $roomId, ?int $excludeAppointmentId = null): array
     {
         if (
             !$this->isValidDate($date)
@@ -32,7 +32,7 @@ $schedule */
         ) {
             return [];
         }
-        $occupied = $this->appointments->occupiedTimes($date, $doctorId, $roomId);
+        $occupied = $this->appointments->occupiedTimes($date, $doctorId, $roomId, $excludeAppointmentId);
         $available = array_values(array_diff($this->allowedSlots(), $occupied));
         if ($date === (new DateTimeImmutable('today'))->format('Y-m-d')) {
             $now = new DateTimeImmutable('now');
@@ -80,6 +80,60 @@ $schedule */
             }
             throw $exception;
         }
+    }
+
+    public function reschedule(int $appointmentId, array $data): void
+    {
+        $appointment = $this->appointments->find($appointmentId);
+        if ($appointment === null) {
+            throw new DomainException('La cita no existe.');
+        }
+        if (!in_array($data['appointment_time'], $this->allowedSlots(), true)) {
+            throw new DomainException('La hora seleccionada no pertenece al horario permitido.');
+        }
+        if (!$this->isValidDate($data['appointment_date'])) {
+            throw new DomainException('La fecha de la cita no es válida o no está habilitada.');
+        }
+        $scheduledAt = new DateTimeImmutable($data['appointment_date'] . ' ' . $data['appointment_time']);
+        if ($scheduledAt <= new DateTimeImmutable('now')) {
+            throw new DomainException('La nueva cita debe programarse para una fecha y hora futuras.');
+        }
+        if ($this->doctors->findActive((int) $data['doctor_id']) === null) {
+            throw new DomainException('El médico seleccionado no está disponible.');
+        }
+        if ($this->rooms->findActive((int) $data['room_id']) === null) {
+            throw new DomainException('El consultorio seleccionado no está disponible.');
+        }
+        $this->database->transaction(function () use ($appointmentId, $data, $appointment): void {
+            if ($this->appointments->hasConflict(
+                $data['appointment_date'],
+                $data['appointment_time'],
+                (int) $appointment['patient_id'],
+                (int) $data['doctor_id'],
+                (int) $data['room_id'],
+                $appointmentId
+            )) {
+                throw new DomainException('No se puede reprogramar porque ya existe otra cita con ese médico o consultorio en ese horario.');
+            }
+            $statement = $this->database->pdo()->prepare(
+                "UPDATE appointments
+                 SET doctor_id = :doctor_id,
+                     room_id = :room_id,
+                     appointment_date = :appointment_date,
+                     appointment_time = :appointment_time
+                 WHERE id = :id AND status = 'scheduled'"
+            );
+            $statement->execute([
+                'id' => $appointmentId,
+                'doctor_id' => $data['doctor_id'],
+                'room_id' => $data['room_id'],
+                'appointment_date' => $data['appointment_date'],
+                'appointment_time' => $data['appointment_time'],
+            ]);
+            if ($statement->rowCount() !== 1) {
+                throw new DomainException('La cita no existe o ya no puede reprogramarse.');
+            }
+        });
     }
     /** @return list<string> */
     private function allowedSlots(): array
