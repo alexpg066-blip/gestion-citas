@@ -32,6 +32,51 @@ final class AppointmentController
             'document' => $document,
         ]);
     }
+
+    public function export(): void
+{
+    Auth::requireLogin();
+
+    $document = trim((string) ($_GET['document'] ?? ''));
+    $appointments = $this->appointments->list($document);
+
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="citas.csv"');
+
+    echo "\xEF\xBB\xBF";
+
+    $output = fopen('php://output', 'w');
+
+    fputcsv($output, [
+        'Número',
+        'Fecha',
+        'Hora',
+        'Paciente',
+        'Documento',
+        'Médico',
+        'Consultorio',
+        'Estado'
+    ]);
+
+    foreach ($appointments as $appointment) {
+        fputcsv($output, [
+            $appointment['id'] ?? '',
+            $appointment['appointment_date'] ?? '',
+            $appointment['appointment_time'] ?? '',
+            ($appointment['patient_first_name'] ?? '') . ' ' .
+            ($appointment['patient_last_name'] ?? ''),
+            $appointment['document_number'] ?? '',
+            ($appointment['doctor_first_name'] ?? '') . ' ' .
+            ($appointment['doctor_last_name'] ?? ''),
+            $appointment['room_code'] ?? '',
+            $appointment['status'] ?? '',
+        ]);
+    }
+
+    fclose($output);
+    exit;
+}
+
     public function create(): void
     {
         Auth::requireLogin();
