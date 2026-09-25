@@ -63,7 +63,7 @@ final class AppointmentRepository
         $sql = "SELECT appointment_time
              FROM appointments
              WHERE appointment_date = :date
-               AND status IN ('scheduled', 'confirmed')
+               AND status IN ('scheduled', 'confirmed', 'solicitada', 'confirmada')
                AND (doctor_id = :doctor_id OR room_id = :room_id)";
         $params = [
             'date' => $date,
@@ -84,7 +84,7 @@ final class AppointmentRepository
              FROM appointments
              WHERE appointment_date = :date
                AND appointment_time = :time
-               AND status IN ('scheduled', 'confirmed')
+               AND status IN ('scheduled', 'confirmed', 'solicitada', 'confirmada')
                AND (doctor_id = :doctor_id OR room_id = :room_id)";
         $params = [
             'date' => $date,
@@ -156,7 +156,7 @@ final class AppointmentRepository
     public function countScheduled(): int
     {
         return (int) $this->pdo->query(
-            "SELECT COUNT(*) FROM appointments WHERE status IN ('scheduled', 'confirmed')"
+            "SELECT COUNT(*) FROM appointments WHERE status IN ('scheduled', 'confirmed', 'solicitada', 'confirmada')"
         )->fetchColumn();
     }
     public function countToday(): int

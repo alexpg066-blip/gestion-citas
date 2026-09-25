@@ -51,12 +51,14 @@ try {
         $appointments,
         $appointmentService
     );
-    $apiController = new ApiController($appointmentService);
+    $apiController = new ApiController($appointmentService, $patients, $doctors, $rooms);
     $healthController = new HealthController($pdo);
     $router = new Router($config['base_path']);
     $router->get('/health', [$healthController, 'show']);
     $router->get('/login', [$authController, 'showLogin']);
     $router->post('/login', [$authController, 'login']);
+    $router->get('/account/password', [$authController, 'showChangePassword']);
+    $router->post('/account/password', [$authController, 'changePassword']);
     $router->post('/logout', [$authController, 'logout']);
     $router->get('/', [$dashboardController, 'index']);
     $router->get('/doctors', [$doctorController, 'index']);
@@ -88,6 +90,8 @@ try {
     $router->post('/appointments/{id}/cancel', [$appointmentController, 'cancel']);
     $router->post('/appointments/{id}/complete', [$appointmentController, 'complete']);
     $router->post('/appointments/{id}/no-show', [$appointmentController, 'noShow']);
+    $router->get('/api/patient', [$apiController, 'patientByDocument']);
+    $router->get('/api/doctors', [$apiController, 'listDoctors']);
     $router->get('/api/availability', [$apiController, 'availability']);
     $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
 } catch (Throwable $exception) {
