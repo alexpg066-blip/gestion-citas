@@ -10,17 +10,24 @@ use DateTimeImmutable;
 use PDOException;
 final class PatientController
 {
-    public function __construct(private PatientRepository $patients, private AppointmentRepository $appointments)
+    public function __construct(private PatientRepository $patients, private AppointmentRepository $appointments, private ?\App\Repository\AuditLogRepository $auditLogs = null)
     {
     }
     public function index(): void
     {
         Auth::requireLogin();
         $term = trim((string) ($_GET['q'] ?? ''));
+        $perPage = 5;
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $result = $this->patients->search($term, $page, $perPage);
+        $total = $result['total'];
         View::render('patients/index', [
             'title' => 'Pacientes',
-            'patients' => $this->patients->search($term),
+            'patients' => $result['items'],
             'term' => $term,
+            'page' => $page,
+            'total' => $total,
+            'totalPages' => $total > 0 ? (int) ceil($total / $perPage) : 1,
         ]);
     }
     public function show(int $id): void

@@ -125,7 +125,7 @@ $schedule */
                      room_id = :room_id,
                      appointment_date = :appointment_date,
                      appointment_time = :appointment_time
-                 WHERE id = :id AND status IN ('solicitada', 'confirmada')"
+                 WHERE id = :id AND status IN ('scheduled', 'confirmed')"
             );
             $statement->execute([
                 'id' => $appointmentId,

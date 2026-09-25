@@ -12,17 +12,13 @@ final class AppointmentStatus
     public const CANCELLED = 'cancelled';
     public const NO_SHOW = 'no_show';
 
-    private const ALIASES = [
+    private const NORMALIZED_VALUES = [
         'solicitada' => self::REQUESTED,
         'confirmada' => self::CONFIRMED,
         'atendida' => self::ATTENDED,
         'cancelada' => self::CANCELLED,
         'no_asistio' => self::NO_SHOW,
-        self::REQUESTED => self::REQUESTED,
-        self::CONFIRMED => self::CONFIRMED,
-        self::ATTENDED => self::ATTENDED,
-        self::CANCELLED => self::CANCELLED,
-        self::NO_SHOW => self::NO_SHOW,
+        'noasistio' => self::NO_SHOW,
     ];
 
     private const LABELS = [
@@ -47,9 +43,9 @@ final class AppointmentStatus
 
     public static function final(): array { return [self::ATTENDED, self::CANCELLED, self::NO_SHOW]; }
 
-    public static function normalize(string $status): string
+    public static function canModify(string $status): bool
     {
-        return self::ALIASES[$status] ?? $status;
+        return in_array(self::normalize($status), [self::REQUESTED, self::CONFIRMED], true);
     }
 
     public static function exists(string $status): bool
@@ -60,18 +56,20 @@ final class AppointmentStatus
     public static function label(string $status): string
     {
         $normalized = self::normalize($status);
-        return self::LABELS[$normalized] ?? ucfirst($status);
+
+        return self::LABELS[$normalized] ?? ucfirst(str_replace('_', ' ', $normalized));
     }
 
     public static function allowedTransitions(string $status): array
     {
-        $normalized = self::normalize($status);
-        return self::TRANSITIONS[$normalized] ?? [];
+        return self::TRANSITIONS[self::normalize($status)] ?? [];
     }
 
     public static function canTransition(string $from, string $to): bool
     {
-        return in_array(self::normalize($to), self::allowedTransitions(self::normalize($from)), true);
+        $to = self::normalize($to);
+
+        return in_array($to, self::allowedTransitions($from), true);
     }
 
     public static function isFinal(string $status): bool
@@ -81,10 +79,10 @@ final class AppointmentStatus
 
     public static function assertCanTransition(string $from, string $to): void
     {
-        $fromNormalized = self::normalize($from);
-        $toNormalized = self::normalize($to);
+        $from = self::normalize($from);
+        $to = self::normalize($to);
 
-        if (!self::exists($toNormalized)) {
+        if (!self::exists($to)) {
             throw new DomainException('El estado destino no es válido.');
         }
 
@@ -99,6 +97,13 @@ final class AppointmentStatus
                 'No se permite pasar de "' . self::label($fromNormalized) . '" a "' . self::label($toNormalized) . '".'
             );
         }
+    }
+
+    private static function normalize(string $status): string
+    {
+        $key = strtolower(trim($status));
+
+        return self::NORMALIZED_VALUES[$key] ?? $key;
     }
 
 }

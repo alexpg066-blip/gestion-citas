@@ -7,34 +7,54 @@ final class PatientRepository
     public function __construct(private PDO $pdo)
     {
     }
-    public function search(string $term = '',  ): array
+    public function search(string $term = '', ?int $page = null, ?int $perPage = null): array
     {
-        if ($term === '' or $term === null) {
-            return $this->pdo->query(
-                'SELECT * FROM patients ORDER BY last_name, first_name LIMIT 100'
-            )->fetchAll();
-        }
-        $statement = $this->pdo->prepare(
-            'SELECT * FROM patients
-                 WHERE document_number LIKE :document_term
-                     OR first_name LIKE :first_name_term
-                     OR last_name LIKE :last_name_term
-                     OR phone LIKE :phone_term
-                     OR active LIKE :active_term
-                     OR CONCAT(first_name, " ", last_name) LIKE :full_name_term
-             ORDER BY last_name, first_name
-             LIMIT 100'
-        );
-          $searchTerm = '%' . $term . '%';
-          $statement->execute([
+        $paginated = $page !== null || $perPage !== null;
+        $page ??= 1;
+        $perPage ??= 10;
+        $page = max(1, $page);
+        $perPage = max(1, $perPage);
+        $offset = ($page - 1) * $perPage;
+        $where = '';
+        $params = [];
+
+        if ($term !== '') {
+            $where = 'WHERE document_number LIKE :document_term
+                OR first_name LIKE :first_name_term
+                OR last_name LIKE :last_name_term
+                OR phone LIKE :phone_term
+                OR active LIKE :active_term
+                OR CONCAT(first_name, " ", last_name) LIKE :full_name_term';
+            $searchTerm = '%' . $term . '%';
+            $params = [
                 'document_term' => $searchTerm,
                 'first_name_term' => $searchTerm,
                 'last_name_term' => $searchTerm,
                 'phone_term' => $searchTerm,
                 'active_term' => $searchTerm,
-                'full_name_term' => $searchTerm
-          ]);
-        return $statement->fetchAll();
+                'full_name_term' => $searchTerm,
+            ];
+        }
+
+        $countStatement = $this->pdo->prepare("SELECT COUNT(*) FROM patients {$where}");
+        $countStatement->execute($params);
+        $total = (int) $countStatement->fetchColumn();
+
+        $statement = $this->pdo->prepare(
+            "SELECT * FROM patients {$where}
+             ORDER BY last_name, first_name
+             LIMIT :limit OFFSET :offset"
+        );
+        foreach ($params as $name => $value) {
+            $statement->bindValue(':' . $name, $value, PDO::PARAM_STR);
+        }
+        $statement->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+
+        $items = $statement->fetchAll();
+
+        return $paginated ? ['items' => $items, 'total' => $total] : $items;
     }
     public function findByDocument(string $document): ?array
     {

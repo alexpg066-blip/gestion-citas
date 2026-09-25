@@ -20,15 +20,22 @@ $errorFlash = flash('error');
         <?php if (Auth::check()): ?>
             <nav aria-label="Navegación principal">
                 <a href="<?= e(url('/')) ?>">Inicio</a>
-                <a href="<?= e(url('/doctors')) ?>">Medicos</a>
+                <?php if (Auth::hasRole(Auth::ROLE_ADMIN)): ?>
+                    <a href="<?= e(url('/doctors')) ?>">Médicos</a>
+                <?php endif; ?>
                 <a href="<?= e(url('/patients')) ?>">Pacientes</a>
                 <a href="<?= e(url('/rooms')) ?>">Consultorios</a>
                 <a href="<?= e(url('/appointments')) ?>">Citas</a>
-                <a href="<?= e(url('/appointments/create')) ?>">Asignar cita</a>
-                <a href="<?= e(url('/account/password')) ?>">Cambiar contraseña</a>
+                <a href="<?= e(url('/agenda')) ?>">Agenda</a>
+                <?php if (Auth::hasRole(Auth::ROLE_ADMIN, Auth::ROLE_RECEPTIONIST)): ?>
+                    <a href="<?= e(url('/appointments/create')) ?>">Asignar cita</a>
+                <?php endif; ?>
+                <?php if (Auth::hasRole(Auth::ROLE_ADMIN)): ?>
+                    <a href="<?= e(url('/users')) ?>">Usuarios</a>
+                <?php endif; ?>
             </nav>
             <div class="user-menu">
-                <span><?= e(Auth::user()['name']) ?></span>
+                <span><?= e(Auth::user()['name']) ?> · <?= e(Auth::roleLabel()) ?></span>
                 <form method="post" action="<?= e(url('/logout')) ?>">
                     <?= csrf_field() ?>
                     <button class="link-button" type="submit">Salir</button>

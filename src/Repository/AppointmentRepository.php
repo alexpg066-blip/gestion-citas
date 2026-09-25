@@ -29,6 +29,74 @@ final class AppointmentRepository
         $statement->execute($params);
         return $statement->fetchAll();
     }
+
+    public function listByDoctor(int $doctorId, string $document = ''): array
+    {
+        $sql = 'SELECT a.id, a.appointment_date, a.appointment_time, a.status,
+                       p.document_number, p.first_name AS patient_first_name,
+                       p.last_name AS patient_last_name,
+                       d.first_name AS doctor_first_name, d.last_name AS doctor_last_name,
+                       r.code AS room_code
+                FROM appointments a
+                JOIN patients p ON p.id = a.patient_id
+                JOIN doctors d ON d.id = a.doctor_id
+                JOIN rooms r ON r.id = a.room_id
+                WHERE a.doctor_id = :doctor_id';
+        $params = ['doctor_id' => $doctorId];
+        if ($document !== '') {
+            $sql .= ' AND p.document_number = :document';
+            $params['document'] = $document;
+        }
+        $sql .= ' ORDER BY a.appointment_date DESC, a.appointment_time DESC LIMIT 150';
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        return $statement->fetchAll();
+    }
+
+    public function searchAgenda(string $date, int $doctorId = 0, string $status = '', int $roomId = 0): array
+    {
+        $sql = 'SELECT a.id, a.appointment_date, a.appointment_time, a.status,
+                       p.document_number,
+                       p.first_name AS patient_first_name,
+                       p.last_name AS patient_last_name,
+                       d.first_name AS doctor_first_name,
+                       d.last_name AS doctor_last_name,
+                       r.code AS room_code
+                FROM appointments a
+                JOIN doctors d ON d.id = a.doctor_id
+                JOIN rooms r ON r.id = a.room_id
+                JOIN patients p ON p.id = a.patient_id
+                WHERE 1 = 1';
+
+        $params = [];
+
+        if ($date !== '') {
+            $sql .= ' AND a.appointment_date = :date';
+            $params['date'] = $date;
+        }
+
+        if ($doctorId > 0) {
+            $sql .= ' AND a.doctor_id = :doctor_id';
+            $params['doctor_id'] = $doctorId;
+        }
+
+        if ($roomId > 0) {
+            $sql .= ' AND a.room_id = :room_id';
+            $params['room_id'] = $roomId;
+        }
+
+        if (in_array($status, ['scheduled', 'completed', 'cancelled', 'no_show'], true)) {
+            $sql .= ' AND a.status = :status';
+            $params['status'] = $status;
+        }
+
+        $sql .= ' ORDER BY a.appointment_date ASC, a.appointment_time ASC, a.id ASC';
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        return $statement->fetchAll();
+    }
+
     public function find(int $id): ?array
     {
         $statement = $this->pdo->prepare(

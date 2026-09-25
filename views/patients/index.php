@@ -42,3 +42,33 @@
  </tbody>
 </table>
 </div>
+
+<?php if ($total > 0): ?>
+    <?php
+        $pageUrl = static function (int $target) use ($term): string {
+            $query = ['page' => $target];
+            if ($term !== '') {
+                $query['q'] = $term;
+            }
+            return url('/patients') . '?' . http_build_query($query);
+        };
+        $window = 2;
+        $start = max(1, $page - $window);
+        $end = min($totalPages, $page + $window);
+    ?>
+    <nav class="pagination" aria-label="Paginación de pacientes">
+        <?php if ($page > 1): ?><a class="button secondary" href="<?= e($pageUrl($page - 1)) ?>" rel="prev">Anterior</a>
+        <?php else: ?><span class="button secondary is-disabled" aria-disabled="true">Anterior</span><?php endif; ?>
+        <span class="pagination-pages">
+            <?php if ($start > 1): ?><a class="page-link" href="<?= e($pageUrl(1)) ?>">1</a><?php if ($start > 2): ?><span class="page-ellipsis">...</span><?php endif; ?><?php endif; ?>
+            <?php for ($i = $start; $i <= $end; $i++): ?>
+                <?php if ($i === $page): ?><span class="page-link is-current" aria-current="page"><?= e($i) ?></span>
+                <?php else: ?><a class="page-link" href="<?= e($pageUrl($i)) ?>"><?= e($i) ?></a><?php endif; ?>
+            <?php endfor; ?>
+            <?php if ($end < $totalPages): ?><?php if ($end < $totalPages - 1): ?><span class="page-ellipsis">...</span><?php endif; ?><a class="page-link" href="<?= e($pageUrl($totalPages)) ?>"><?= e($totalPages) ?></a><?php endif; ?>
+        </span>
+        <?php if ($page < $totalPages): ?><a class="button secondary" href="<?= e($pageUrl($page + 1)) ?>" rel="next">Siguiente</a>
+        <?php else: ?><span class="button secondary is-disabled" aria-disabled="true">Siguiente</span><?php endif; ?>
+        <span class="pagination-info">Página <?= e($page) ?> de <?= e($totalPages) ?> · <?= e($total) ?> pacientes</span>
+    </nav>
+<?php endif; ?>

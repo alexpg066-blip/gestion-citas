@@ -19,7 +19,8 @@ final class AppointmentController
         private DoctorRepository $doctors,
         private RoomRepository $rooms,
         private AppointmentRepository $appointments,
-        private AppointmentService $service
+        private AppointmentService $service,
+        private ?\App\Repository\AuditLogRepository $auditLogs = null
     ) {
     }
     public function index(): void
@@ -33,49 +34,35 @@ final class AppointmentController
         ]);
     }
 
-    public function export(): void
-{
-    Auth::requireLogin();
+    public function agenda(): void
+    {
+        Auth::requireRole(Auth::ROLE_ADMIN, Auth::ROLE_RECEPTIONIST, Auth::ROLE_DOCTOR);
 
-    $document = trim((string) ($_GET['document'] ?? ''));
-    $appointments = $this->appointments->list($document);
+        $date = trim((string) ($_GET['date'] ?? ''));
+        $doctorId = (int) ($_GET['doctor_id'] ?? 0);
+        $status = trim((string) ($_GET['status'] ?? ''));
+        $roomId = (int) ($_GET['room_id'] ?? 0);
 
-    header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="citas.csv"');
+        if ($date !== '') {
+            $selectedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+            if ($selectedDate === false || $selectedDate->format('Y-m-d') !== $date) {
+                $date = '';
+            }
+        }
 
-    echo "\xEF\xBB\xBF";
-
-    $output = fopen('php://output', 'w');
-
-    fputcsv($output, [
-        'Número',
-        'Fecha',
-        'Hora',
-        'Paciente',
-        'Documento',
-        'Médico',
-        'Consultorio',
-        'Estado'
-    ]);
-
-    foreach ($appointments as $appointment) {
-        fputcsv($output, [
-            $appointment['id'] ?? '',
-            $appointment['appointment_date'] ?? '',
-            $appointment['appointment_time'] ?? '',
-            ($appointment['patient_first_name'] ?? '') . ' ' .
-            ($appointment['patient_last_name'] ?? ''),
-            $appointment['document_number'] ?? '',
-            ($appointment['doctor_first_name'] ?? '') . ' ' .
-            ($appointment['doctor_last_name'] ?? ''),
-            $appointment['room_code'] ?? '',
-            $appointment['status'] ?? '',
+        View::render('agenda/index', [
+            'title' => 'Agenda',
+            'date' => $date,
+            'doctorId' => $doctorId,
+            'status' => $status,
+            'roomId' => $roomId,
+            'doctors' => $this->doctors->active(),
+            'rooms' => $this->rooms->active(),
+            'appointments' => Auth::hasRole(Auth::ROLE_DOCTOR)
+                ? $this->appointments->searchAgenda($date, (int) Auth::doctorId(), $status, $roomId)
+                : $this->appointments->searchAgenda($date, $doctorId, $status, $roomId),
         ]);
     }
-
-    fclose($output);
-    exit;
-}
 
     public function create(): void
     {
@@ -152,7 +139,6 @@ final class AppointmentController
     }
     public function cancel(string $id): void
     {
-        $this->transition($id, AppointmentStatus::CANCELLED);
         Auth::requireLogin();
         Csrf::requireValid($_POST['_token'] ?? null);
 
@@ -163,7 +149,7 @@ final class AppointmentController
         }
 
         try {
-            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::CANCELADA);
+            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::CANCELLED);
             $this->appointments->cancel((int) $id, (int) Auth::id());
             flash('success', 'La cita fue cancelada y el horario quedó disponible.');
         } catch (DomainException $exception) {
@@ -174,7 +160,6 @@ final class AppointmentController
     }
     public function confirm(string $id): void
     {
-        $this->transition($id, AppointmentStatus::CONFIRMED);
         Auth::requireLogin();
         Csrf::requireValid($_POST['_token'] ?? null);
 
@@ -217,7 +202,6 @@ final class AppointmentController
     }
     public function noShow(string $id): void
     {
-        $this->transition($id, AppointmentStatus::NO_SHOW);
         Auth::requireLogin();
         Csrf::requireValid($_POST['_token'] ?? null);
 
@@ -228,8 +212,8 @@ final class AppointmentController
         }
 
         try {
-            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::NO_ASISTIO);
-            $this->appointments->markNoShow((int) $id, (int) Auth::id());
+            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::NO_SHOW);
+            $this->appointments->noShow((int) $id, (int) Auth::id());
             flash('success', 'La cita se marcó como no asistió.');
         } catch (DomainException $exception) {
             flash('error', $exception->getMessage());
