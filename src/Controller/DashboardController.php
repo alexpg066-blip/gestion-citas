@@ -16,10 +16,18 @@ final class DashboardController
     {
         Auth::requireLogin();
         View::render('dashboard', [
-            'title' => 'Inicio',
-            'patientCount' => $this->patients->count(),
-            'scheduledCount' => $this->appointments->countScheduled(),
-            'todayCount' => $this->appointments->countToday(),
-        ]);
+    'title' => 'Inicio',
+    'patientCount' => $this->patients->count(),
+    'scheduledCount' => $this->appointments->countScheduled(),
+    'todayCount' => $this->appointments->countToday(),
+    'pendingCount' => $this->appointments->countPending(),
+    'confirmedCount' => $this->appointments->countConfirmed(),
+    'completedCount' => $this->appointments->countCompleted(),
+    'cancelledCount' => $this->appointments->countCancelled(),
+    'noShowCount' => $this->appointments->countNoShow(),
+    'byDoctor' => $this->appointments->countByDoctor(),
+    'byStatus' => $this->appointments->countByStatus(),
+    'byDay' => $this->appointments->countByDay(),
+]);
     }
 }
