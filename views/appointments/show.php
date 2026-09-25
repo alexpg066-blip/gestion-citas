@@ -27,28 +27,6 @@ endif; ?>
 e($appointment['completer_name']) ?></strong><small><?= e($appointment['completed_at']) ?></small></div><?php 
 endif; ?>
 </div>
-<?php $normalizedStatus = strtolower((string) $appointment['status']); ?>
-<?php if (in_array($normalizedStatus, ['solicitada', 'confirmada', 'scheduled'], true)): ?>
-<?php $appointmentMoment = new DateTimeImmutable($appointment['appointment_date'] . ' ' . 
-$appointment['appointment_time']); ?>
-<div class="actions">
-    <a class="button secondary" href="<?= e(url('/appointments/' . $appointment['id'] . '/reschedule')) ?>">Reprogramar cita</a>
-    <?php if ($appointmentMoment <= new DateTimeImmutable('now') && in_array($normalizedStatus, ['confirmada', 'scheduled'], true)): ?>
-    <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/complete')) ?>" data-confirm="¿Confirma que la cita fue atendida?">
-        <?= csrf_field() ?>
-        <button class="button success" type="submit">Marcar atendida</button>
-    </form>
-    <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/no-show')) ?>" data-confirm="¿Confirma que el paciente no asistió?">
-        <?= csrf_field() ?>
-        <button class="button warning" type="submit">Marcar no asistió</button>
-    </form>
-    <?php endif; ?>
-    <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/cancel')) ?>" data-confirm="¿Está seguro de cancelar esta cita?">
-        <?= csrf_field() ?>
-        <button class="button danger" type="submit">Cancelar cita</button>
-    </form>
-</div>
-<?php endif; ?>
 <?php
     $appointmentMoment = new DateTimeImmutable($appointment['appointment_date'] . ' ' . $appointment['appointment_time']);
     $now = new DateTimeImmutable('now');
@@ -56,6 +34,12 @@ $appointment['appointment_time']); ?>
         AppointmentStatus::allowedTransitions((string) $appointment['status']),
         static fn (string $target): bool => $target !== AppointmentStatus::ATTENDED || $appointmentMoment <= $now
     ));
+    $canMarkAttended = in_array(AppointmentStatus::ATTENDED, $allowed, true);
+
+    if (in_array((string) $appointment['status'], ['scheduled', 'confirmed', 'solicitada', 'confirmada'], true)) {
+        echo '<div class="actions"><a class="button secondary" href="' . e(url('/appointments/' . $appointment['id'] . '/reschedule')) . '">Reprogramar cita</a></div>';
+    }
+
     $buttons = [
         AppointmentStatus::CONFIRMED => ['confirm', 'Confirmar cita', 'button primary', '¿Confirma esta cita?'],
         AppointmentStatus::ATTENDED => ['complete', 'Marcar atendida', 'button success', '¿Confirma que la cita fue atendida?'],
@@ -63,9 +47,16 @@ $appointment['appointment_time']); ?>
         AppointmentStatus::CANCELLED => ['cancel', 'Cancelar cita', 'button danger', '¿Está seguro de cancelar esta cita?'],
     ];
 ?>
-<?php if ($allowed !== []): ?>
+<?php if ($allowed !== [] || $canMarkAttended): ?>
     <div class="actions">
+        <?php if ($canMarkAttended): ?>
+            <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/complete')) ?>" data-confirm="¿Confirma que la cita fue atendida?">
+                <?= csrf_field() ?>
+                <button class="button success" type="submit">Marcar atendida</button>
+            </form>
+        <?php endif; ?>
         <?php foreach ($allowed as $target): ?>
+            <?php if ($target === AppointmentStatus::ATTENDED) { continue; } ?>
             <?php $button = $buttons[$target]; ?>
             <form method="post" action="<?= e(url('/appointments/' . $appointment['id'] . '/' . $button[0])) ?>" data-confirm="<?= e($button[3]) ?>">
                 <?= csrf_field() ?>

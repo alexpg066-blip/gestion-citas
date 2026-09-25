@@ -64,6 +64,14 @@ border-color: var(--primary); }
 .search-form { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
 .search-form input { max-width: 420px; }
 .table-wrap { overflow-x: auto; background: white; border: 1px solid var(--border); border-radius: 12px; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
+.pagination-pages { display: flex; align-items: center; gap: .35rem; }
+.page-link { display: inline-flex; align-items: center; justify-content: center; min-width: 2.35rem; height: 2.35rem; padding: 0 .6rem; border: 1px solid var(--border); border-radius: 8px; background: white; color: var(--text); text-decoration: none; font-weight: 700; }
+.page-link:hover, .page-link:focus { border-color: var(--primary); color: var(--primary); }
+.page-link.is-current { border-color: var(--primary); background: var(--primary); color: white; }
+.page-ellipsis { color: var(--muted); padding-inline: .15rem; }
+.pagination-info { color: var(--muted); font-size: .9rem; }
+.button.is-disabled { opacity: .55; cursor: not-allowed; pointer-events: none; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .8rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
 th { background: #eaf1f7; }

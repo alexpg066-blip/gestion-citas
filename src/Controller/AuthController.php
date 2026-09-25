@@ -9,7 +9,7 @@ final class AuthController
 {
     private const MAX_ATTEMPTS = 5;
     private const LOCK_SECONDS = 60;
-    public function __construct(private UserRepository $users)
+    public function __construct(private UserRepository $users, private ?\App\Repository\AuditLogRepository $auditLogs = null)
     {
     }
     public function showLogin(): void

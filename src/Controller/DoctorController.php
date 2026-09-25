@@ -9,7 +9,7 @@ use DateTimeImmutable;
 use PDOException;
 final class DoctorController
 {
-    public function __construct(private DoctorRepository $doctors)
+    public function __construct(private DoctorRepository $doctors, private ?\App\Repository\AuditLogRepository $auditLogs = null)
     {
     }
     public function index(): void
@@ -17,11 +17,18 @@ final class DoctorController
         Auth::requireLogin();
         $term = trim((string) ($_GET['q'] ?? ''));
         $status = trim((string) ($_GET['status'] ?? ''));
+        $perPage = 5;
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $result = $this->doctors->search($term, $status, $page, $perPage);
+        $total = $result['total'];
         View::render('doctors/index', [
             'title' => 'Medicos',
-            'doctors' => $this->doctors->search($term, $status),
+            'doctors' => $result['items'],
             'term' => $term,
             'status' => $status,
+            'page' => $page,
+            'total' => $total,
+            'totalPages' => $total > 0 ? (int) ceil($total / $perPage) : 1,
         ]);
     }
     public function create(): void
