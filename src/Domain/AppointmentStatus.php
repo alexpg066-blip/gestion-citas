@@ -29,7 +29,7 @@ final class AppointmentStatus
         self::NO_SHOW => 'No asistió',
     ];
 
-   private const TRANSITIONS = [
+    private const TRANSITIONS = [
         self::REQUESTED => [self::CONFIRMED, self::CANCELLED],
         self::CONFIRMED => [self::ATTENDED, self::CANCELLED, self::NO_SHOW],
         self::ATTENDED => [],
@@ -86,15 +86,15 @@ final class AppointmentStatus
             throw new DomainException('El estado destino no es válido.');
         }
 
-        if (self::isFinal($from)) {
+        if (self::isFinal($fromNormalized)) {
             throw new DomainException(
-                'La cita ya está ' . mb_strtolower(self::label($from)) . ' y no puede cambiar de estado.'
+                'La cita ya está ' . mb_strtolower(self::label($fromNormalized)) . ' y no puede cambiar de estado.'
             );
         }
 
-        if (!self::canTransition($from, $to)) {
+        if (!self::canTransition($fromNormalized, $toNormalized)) {
             throw new DomainException(
-                'No se permite pasar de "' . self::label($from) . '" a "' . self::label($to) . '".'
+                'No se permite pasar de "' . self::label($fromNormalized) . '" a "' . self::label($toNormalized) . '".'
             );
         }
     }

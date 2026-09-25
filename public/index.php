@@ -57,7 +57,7 @@ try {
         $appointmentService,
         $auditLogs
     );
-    $apiController = new ApiController($appointmentService);
+    $apiController = new ApiController($appointmentService, $patients, $doctors, $rooms);
     $healthController = new HealthController($pdo);
     $router = new Router($config['base_path']);
     $requireAuth = Auth::guard();

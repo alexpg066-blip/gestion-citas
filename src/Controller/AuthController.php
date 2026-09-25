@@ -54,6 +54,68 @@ final class AuthController
         flash('success', 'Bienvenido al sistema.');
         redirect('/');
     }
+    public function showChangePassword(): void
+    {
+        Auth::requireLogin();
+        View::render('auth/change-password', ['title' => 'Cambiar contraseña']);
+    }
+    public function changePassword(): void
+    {
+        Auth::requireLogin();
+        Csrf::requireValid($_POST['_token'] ?? null);
+
+        $userId = Auth::id();
+        if ($userId === null) {
+            flash('error', 'No se pudo identificar al usuario activo.');
+            redirect('/login');
+            return;
+        }
+
+        $currentPassword = (string) ($_POST['current_password'] ?? '');
+        $newPassword = (string) ($_POST['new_password'] ?? '');
+        $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
+        $errors = [];
+
+        $user = $this->users->findById($userId);
+        if ($user === null) {
+            flash('error', 'No se encontró el usuario actual.');
+            redirect('/login');
+            return;
+        }
+
+        if ($currentPassword === '' || !password_verify($currentPassword, $user['password_hash'])) {
+            $errors['current_password'] = 'La contraseña actual no es correcta.';
+        }
+
+        if (!preg_match('/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/', $newPassword)) {
+            $errors['new_password'] = 'La nueva contraseña debe tener al menos 8 caracteres, incluir mayúsculas, minúsculas, número y símbolo.';
+        }
+
+        if ($newPassword === '' || $newPassword !== $confirmPassword) {
+            $errors['confirm_password'] = 'La confirmación de la nueva contraseña no coincide.';
+        }
+
+        if ($currentPassword !== '' && $newPassword !== '' && $currentPassword === $newPassword) {
+            $errors['new_password'] = 'La nueva contraseña debe ser diferente a la actual.';
+        }
+
+        if ($errors !== []) {
+            View::render('auth/change-password', [
+                'title' => 'Cambiar contraseña',
+                'errors' => $errors,
+            ]);
+            return;
+        }
+
+        if (!$this->users->changePassword($userId, $newPassword)) {
+            flash('error', 'No fue posible actualizar la contraseña.');
+            redirect('/account/password');
+            return;
+        }
+
+        flash('success', 'La contraseña se actualizó correctamente.');
+        redirect('/');
+    }
     public function logout(): void
     {
         Auth::requireLogin();

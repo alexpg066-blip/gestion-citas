@@ -5,14 +5,14 @@ novalidate>
     <?= csrf_field() ?>
     <div class="full-width">
         <label for="patient_document">Documento del paciente</label>
-        <input id="patient_document" name="patient_document" value="<?= e($data['patient_document'] ?? '') ?>" 
-required>
+        <input id="patient_document" name="patient_document" value="<?= e($data['patient_document'] ?? '') ?>" required>
+        <small id="patient-status" class="help" aria-live="polite"></small>
         <?php if (isset($errors['patient_document'])): ?><small class="field-error"><?= e($errors['patient_document']) ?> 
 <a href="<?= e(url('/patients/create')) ?>">Registrar paciente</a></small><?php endif; ?>
     </div>
     <div>
         <label for="doctor_id">Médico</label>
-        <select id="doctor_id" name="doctor_id" required>
+        <select id="doctor_id" name="doctor_id" data-load-active="1" required>
             <option value="">Seleccione</option>
             <?php foreach ($doctors as $doctor): ?>
                 <option value="<?= e($doctor['id']) ?>" <?= (int) ($data['doctor_id'] ?? 0) === (int) $doctor['id'] ? 'selected' : '' ?>>

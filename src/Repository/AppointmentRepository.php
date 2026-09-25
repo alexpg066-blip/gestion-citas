@@ -131,7 +131,7 @@ final class AppointmentRepository
         $sql = "SELECT appointment_time
              FROM appointments
              WHERE appointment_date = :date
-               AND status IN ('scheduled', 'confirmed')
+               AND status IN ('scheduled', 'confirmed', 'solicitada', 'confirmada')
                AND (doctor_id = :doctor_id OR room_id = :room_id)";
         $params = [
             'date' => $date,
@@ -152,7 +152,7 @@ final class AppointmentRepository
              FROM appointments
              WHERE appointment_date = :date
                AND appointment_time = :time
-               AND status IN ('scheduled', 'confirmed')
+               AND status IN ('scheduled', 'confirmed', 'solicitada', 'confirmada')
                AND (doctor_id = :doctor_id OR room_id = :room_id)";
         $params = [
             'date' => $date,
@@ -224,7 +224,7 @@ final class AppointmentRepository
     public function countScheduled(): int
     {
         return (int) $this->pdo->query(
-            "SELECT COUNT(*) FROM appointments WHERE status IN ('scheduled', 'confirmed')"
+            "SELECT COUNT(*) FROM appointments WHERE status IN ('scheduled', 'confirmed', 'solicitada', 'confirmada')"
         )->fetchColumn();
     }
     public function countToday(): int
@@ -234,6 +234,94 @@ final class AppointmentRepository
              WHERE appointment_date = CURRENT_DATE AND status IN ('scheduled', 'confirmed')"
         )->fetchColumn();
     }
+
+    public function countByDoctor(): array
+{
+    $statement = $this->pdo->query(
+        "SELECT
+            CONCAT(d.first_name, ' ', d.last_name) AS doctor,
+            COUNT(a.id) AS total
+         FROM appointments a
+         INNER JOIN doctors d ON d.id = a.doctor_id
+         GROUP BY d.id, d.first_name, d.last_name
+         ORDER BY total DESC"
+    );
+
+    return $statement->fetchAll();
+}
+
+public function countByStatus(): array
+{
+    $statement = $this->pdo->query(
+        "SELECT
+            status,
+            COUNT(*) AS total
+         FROM appointments
+         GROUP BY status
+         ORDER BY total DESC"
+    );
+
+    return $statement->fetchAll();
+}
+
+public function countByDay(): array
+{
+    $statement = $this->pdo->query(
+        "SELECT
+            appointment_date,
+            COUNT(*) AS total
+         FROM appointments
+         GROUP BY appointment_date
+         ORDER BY appointment_date DESC
+         LIMIT 30"
+    );
+
+    return $statement->fetchAll();
+}
+    public function countPending(): int
+{
+    return (int) $this->pdo->query(
+        "SELECT COUNT(*)
+         FROM appointments
+         WHERE status = 'scheduled'"
+    )->fetchColumn();
+}
+
+public function countConfirmed(): int
+{
+    return (int) $this->pdo->query(
+        "SELECT COUNT(*)
+         FROM appointments
+         WHERE status = 'confirmed'"
+    )->fetchColumn();
+}
+
+public function countCompleted(): int
+{
+    return (int) $this->pdo->query(
+        "SELECT COUNT(*)
+         FROM appointments
+         WHERE status = 'completed'"
+    )->fetchColumn();
+}
+
+public function countCancelled(): int
+{
+    return (int) $this->pdo->query(
+        "SELECT COUNT(*)
+         FROM appointments
+         WHERE status = 'cancelled'"
+    )->fetchColumn();
+}
+
+public function countNoShow(): int
+{
+    return (int) $this->pdo->query(
+        "SELECT COUNT(*)
+         FROM appointments
+         WHERE status = 'no_show'"
+    )->fetchColumn();
+}
     public function changeStatus(int $id, string $newStatus, int $userId): bool
     {
         $current = $this->findStatus($id);
