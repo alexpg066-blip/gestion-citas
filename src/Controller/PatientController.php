@@ -4,12 +4,13 @@ namespace App\Controller;
 use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\View;
+use App\Repository\AppointmentRepository;
 use App\Repository\PatientRepository;
 use DateTimeImmutable;
 use PDOException;
 final class PatientController
 {
-    public function __construct(private PatientRepository $patients)
+    public function __construct(private PatientRepository $patients, private AppointmentRepository $appointments)
     {
     }
     public function index(): void
@@ -22,6 +23,26 @@ final class PatientController
             'term' => $term,
         ]);
     }
+    public function show(int $id): void
+    {
+        Auth::requireLogin();
+
+        $patient = $this->patients->findById($id);
+        if ($patient === null) {
+            http_response_code(404);
+            echo 'Paciente no encontrado.';
+            return;
+        }
+
+        $history = $this->appointments->historyForPatient($id);
+
+        View::render('patients/show', [
+            'title' => 'Historial del paciente',
+            'patient' => $patient,
+            'history' => $history,
+        ]);
+    }
+
     public function create(): void
     {
         Auth::requireLogin();

@@ -4,6 +4,7 @@ namespace App\Controller;
 use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\View;
+use App\Domain\AppointmentStatus;
 use App\Repository\AppointmentRepository;
 use App\Repository\DoctorRepository;
 use App\Repository\PatientRepository;
@@ -106,24 +107,89 @@ final class AppointmentController
     }
     public function cancel(string $id): void
     {
+        $this->transition($id, AppointmentStatus::CANCELLED);
         Auth::requireLogin();
         Csrf::requireValid($_POST['_token'] ?? null);
-        if (!$this->appointments->cancel((int) $id, (int) Auth::id())) {
-            flash('error', 'La cita no existe o ya no puede cancelarse.');
-        } else {
-            flash('success', 'La cita fue cancelada y el horario quedó disponible.');
+
+        $appointment = $this->appointments->find((int) $id);
+        if ($appointment === null) {
+            flash('error', 'La cita no existe.');
+            redirect('/appointments/' . (int) $id);
         }
+
+        try {
+            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::CANCELADA);
+            $this->appointments->cancel((int) $id, (int) Auth::id());
+            flash('success', 'La cita fue cancelada y el horario quedó disponible.');
+        } catch (DomainException $exception) {
+            flash('error', $exception->getMessage());
+        }
+
+        redirect('/appointments/' . (int) $id);
+    }
+    public function confirm(string $id): void
+    {
+        $this->transition($id, AppointmentStatus::CONFIRMED);
+        Auth::requireLogin();
+        Csrf::requireValid($_POST['_token'] ?? null);
+
+        $appointment = $this->appointments->find((int) $id);
+        if ($appointment === null) {
+            flash('error', 'La cita no existe.');
+            redirect('/appointments/' . (int) $id);
+        }
+
+        try {
+            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::CONFIRMED);
+            $this->appointments->confirm((int) $id, (int) Auth::id());
+            flash('success', 'La cita fue marcada como confirmada.');
+        } catch (DomainException $exception) {
+            flash('error', $exception->getMessage());
+        }
+
         redirect('/appointments/' . (int) $id);
     }
     public function complete(string $id): void
     {
         Auth::requireLogin();
         Csrf::requireValid($_POST['_token'] ?? null);
-        if (!$this->appointments->complete((int) $id, (int) Auth::id())) {
-            flash('error', 'La cita no existe o ya no puede marcarse como atendida.');
-        } else {
-            flash('success', 'La cita fue marcada como atendida.');
+
+        $appointment = $this->appointments->find((int) $id);
+        if ($appointment === null) {
+            flash('error', 'La cita no existe.');
+            redirect('/appointments/' . (int) $id);
         }
+
+        try {
+            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::ATTENDED);
+            $this->appointments->complete((int) $id, (int) Auth::id());
+            flash('success', 'La cita fue marcada como atendida.');
+        } catch (DomainException $exception) {
+            flash('error', $exception->getMessage());
+        }
+
+        redirect('/appointments/' . (int) $id);
+    }
+    public function noShow(string $id): void
+    {
+        $this->transition($id, AppointmentStatus::NO_SHOW);
+        Auth::requireLogin();
+        Csrf::requireValid($_POST['_token'] ?? null);
+
+        $appointment = $this->appointments->find((int) $id);
+        if ($appointment === null) {
+            flash('error', 'La cita no existe.');
+            redirect('/appointments/' . (int) $id);
+        }
+
+        try {
+            $this->service->assertValidTransition((string) $appointment['status'], AppointmentStatus::NO_ASISTIO);
+            $this->appointments->markNoShow((int) $id, (int) Auth::id());
+            flash('success', 'La cita se marcó como no asistió.');
+        } catch (DomainException $exception) {
+            flash('error', $exception->getMessage());
+        }
+
         redirect('/appointments/' . (int) $id);
     }
     public function editReschedule(string $id): void
@@ -134,6 +200,10 @@ final class AppointmentController
             http_response_code(404);
             View::render('errors/404', ['title' => 'Cita no encontrada']);
             return;
+        }
+        if (!AppointmentStatus::canModify((string) $appointment['status'])) {
+            flash('error', 'La cita ya no puede reprogramarse porque está cerrada o no está pendiente.');
+            redirect('/appointments/' . (int) $id);
         }
         $this->renderReschedule((int) $id, [
             'doctor_id' => (string) $appointment['doctor_id'],
@@ -151,6 +221,10 @@ final class AppointmentController
             http_response_code(404);
             View::render('errors/404', ['title' => 'Cita no encontrada']);
             return;
+        }
+        if (!AppointmentStatus::canModify((string) $appointment['status'])) {
+            flash('error', 'La cita ya no puede reprogramarse porque está cerrada o no está pendiente.');
+            redirect('/appointments/' . (int) $id);
         }
         $form = [
             'doctor_id' => (int) ($_POST['doctor_id'] ?? 0),
@@ -189,6 +263,20 @@ final class AppointmentController
         }
         flash('success', 'La cita fue reprogramada correctamente.');
         redirect('/appointments/' . $id);
+    }
+    private function transition(string $id, string $targetStatus): void
+    {
+        Auth::requireLogin();
+        Csrf::requireValid($_POST['_token'] ?? null);
+
+        try {
+            $this->service->transition((int) $id, $targetStatus, (int) Auth::id());
+            flash('success', 'La cita quedó en estado "' . AppointmentStatus::label($targetStatus) . '".');
+        } catch (DomainException $exception) {
+            flash('error', $exception->getMessage());
+        }
+
+        redirect('/appointments/' . (int) $id);
     }
     private function renderCreate(array $data, array $errors): void
     {

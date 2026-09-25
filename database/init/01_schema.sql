@@ -37,6 +37,7 @@ CREATE TABLE rooms (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(20) NOT NULL UNIQUE,
     name VARCHAR(100) NOT NULL,
+    description VARCHAR(255) NOT NULL,
     active TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB;
 CREATE TABLE appointments (
@@ -46,7 +47,7 @@ CREATE TABLE appointments (
     room_id BIGINT UNSIGNED NOT NULL,
     appointment_date DATE NOT NULL,
     appointment_time TIME NOT NULL,
-    status ENUM('scheduled', 'completed', 'cancelled') NOT NULL DEFAULT 'scheduled',
+    status ENUM('scheduled', 'confirmed', 'completed', 'cancelled', 'no_show') NOT NULL DEFAULT 'scheduled',
     notes VARCHAR(500) NULL,
     created_by BIGINT UNSIGNED NOT NULL,
     cancelled_by BIGINT UNSIGNED NULL,
@@ -55,18 +56,24 @@ CREATE TABLE appointments (
     completed_at DATETIME NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    confirmed_by BIGINT UNSIGNED NULL,
+    confirmed_at DATETIME NULL,
+    no_show_by BIGINT UNSIGNED NULL,
+    no_show_at DATETIME NULL,
     scheduled_patient_id BIGINT UNSIGNED
-        GENERATED ALWAYS AS (IF(status = 'scheduled', patient_id, NULL)) STORED,
+        GENERATED ALWAYS AS (IF(status IN ('scheduled', 'confirmed'), patient_id, NULL)) STORED,
     scheduled_doctor_id BIGINT UNSIGNED
-        GENERATED ALWAYS AS (IF(status = 'scheduled', doctor_id, NULL)) STORED,
+        GENERATED ALWAYS AS (IF(status IN ('scheduled', 'confirmed'), doctor_id, NULL)) STORED,
     scheduled_room_id BIGINT UNSIGNED
-        GENERATED ALWAYS AS (IF(status = 'scheduled', room_id, NULL)) STORED,
+        GENERATED ALWAYS AS (IF(status IN ('scheduled', 'confirmed'), room_id, NULL)) STORED,
     CONSTRAINT fk_appointments_patient FOREIGN KEY (patient_id) REFERENCES patients(id),
     CONSTRAINT fk_appointments_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id),
     CONSTRAINT fk_appointments_room FOREIGN KEY (room_id) REFERENCES rooms(id),
     CONSTRAINT fk_appointments_created_by FOREIGN KEY (created_by) REFERENCES users(id),
     CONSTRAINT fk_appointments_cancelled_by FOREIGN KEY (cancelled_by) REFERENCES users(id),
     CONSTRAINT fk_appointments_completed_by FOREIGN KEY (completed_by) REFERENCES users(id),
+    CONSTRAINT fk_appointments_confirmed_by FOREIGN KEY (confirmed_by) REFERENCES users(id),
+    CONSTRAINT fk_appointments_no_show_by FOREIGN KEY (no_show_by) REFERENCES users(id),
     CONSTRAINT uq_scheduled_patient
         UNIQUE (scheduled_patient_id, appointment_date, appointment_time),
     CONSTRAINT uq_scheduled_doctor

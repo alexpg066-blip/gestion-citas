@@ -7,6 +7,7 @@ use App\Controller\DashboardController;
 use App\Controller\HealthController;
 use App\Controller\DoctorController;
 use App\Controller\PatientController;
+use App\Controller\RoomController;
 use App\Core\Database;
 use App\Core\Router;
 use App\Core\View;
@@ -41,7 +42,8 @@ try {
     $authController = new AuthController($users);
     $dashboardController = new DashboardController($patients, $appointments);
     $doctorController = new DoctorController($doctors);
-    $patientController = new PatientController($patients);
+    $patientController = new PatientController($patients, $appointments);
+    $roomController = new RoomController($rooms);
     $appointmentController = new AppointmentController(
         $patients,
         $doctors,
@@ -66,17 +68,26 @@ try {
     $router->get('/patients', [$patientController, 'index']);
     $router->get('/patients/create', [$patientController, 'create']);
     $router->post('/patients', [$patientController, 'store']);
+    $router->get('/patients/{id}', [$patientController, 'show']);
     $router->get('/patients/{id}/edit',[$patientController, 'edit'] ); 
     $router->post('/patients/{id}',[$patientController, 'update'] );
     $router->post('/patients/{id}/delete',[$patientController,'delete'] );
+    $router->get('/rooms', [$roomController, 'index']);
+    $router->get('/rooms/create', [$roomController, 'create']);
+    $router->post('/rooms', [$roomController, 'store']);
+    $router->get('/rooms/{id}/edit', [$roomController, 'edit']);
+    $router->post('/rooms/{id}', [$roomController, 'update']);
+    $router->post('/rooms/{id}/toggle-status', [$roomController, 'toggleStatus']);
     $router->get('/appointments', [$appointmentController, 'index']);
     $router->get('/appointments/create', [$appointmentController, 'create']);
     $router->post('/appointments', [$appointmentController, 'store']);
     $router->get('/appointments/{id}', [$appointmentController, 'show']);
     $router->get('/appointments/{id}/reschedule', [$appointmentController, 'editReschedule']);
     $router->post('/appointments/{id}/reschedule', [$appointmentController, 'updateReschedule']);
+    $router->post('/appointments/{id}/confirm', [$appointmentController, 'confirm']);
     $router->post('/appointments/{id}/cancel', [$appointmentController, 'cancel']);
     $router->post('/appointments/{id}/complete', [$appointmentController, 'complete']);
+    $router->post('/appointments/{id}/no-show', [$appointmentController, 'noShow']);
     $router->get('/api/availability', [$apiController, 'availability']);
     $router->dispatch($_SERVER['REQUEST_METHOD'] ?? 'GET', $_SERVER['REQUEST_URI'] ?? '/');
 } catch (Throwable $exception) {

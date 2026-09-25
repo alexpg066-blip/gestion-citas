@@ -6,10 +6,10 @@ INSERT INTO doctors (license_number, first_name, last_name, specialty) VALUES
 ('RM-1001', 'Camilo', 'Robledo', 'Odontología general'),
 ('RM-1002', 'Laura', 'Mendoza', 'Ortodoncia'),
 ('RM-1003', 'Santiago', 'Ríos', 'Endodoncia');
-INSERT INTO rooms (code, name) VALUES
-('C-01', 'Consultorio 1'),
-('C-02', 'Consultorio 2'),
-('C-03', 'Consultorio 3');
+INSERT INTO rooms (code, name, description, active) VALUES
+('C-01', 'Consultorio 1', 'Consultorio para atención general', 1),
+('C-02', 'Consultorio 2', 'Consultorio para procedimientos menores', 1),
+('C-03', 'Consultorio 3', 'Consultorio de seguimiento', 1);
 INSERT INTO patients
 (document_type, document_number, first_name, last_name, birth_date, sex, phone, email)
 VALUES

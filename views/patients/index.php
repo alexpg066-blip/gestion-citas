@@ -19,7 +19,8 @@
  <td><?= e($patient['phone'] ?: $patient['email'] ?: 'Sin dato') ?></td>
  <td><?= e(((int) ($patient['active'] ?? 1) === 1) ? 'Activo' : 'Inactivo') ?></td>
  <td>
- <a class="button secondary" href="<?= e(url('/patients/' . $patient['id'] . '/edit')) ?>"    > Editar </a>
+ <a class="button secondary" href="<?= e(url('/patients/' . $patient['id'])) ?>">Historial</a>
+ <a class="button secondary" href="<?= e(url('/patients/' . $patient['id'] . '/edit')) ?>">Editar</a>
  <form 
  method="POST" 
  action="<?= e(url('/patients/' . $patient['id'] . '/delete')) ?>"

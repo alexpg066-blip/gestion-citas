@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Service;
 use App\Core\Database;
+use App\Domain\AppointmentStatus;
 use App\Domain\SlotGenerator;
 use App\Repository\AppointmentRepository;
 use App\Repository\DoctorRepository;
@@ -88,6 +89,9 @@ $schedule */
         if ($appointment === null) {
             throw new DomainException('La cita no existe.');
         }
+        if (!AppointmentStatus::canModify((string) $appointment['status'])) {
+            throw new DomainException('La cita ya no puede reprogramarse porque está cerrada o no está pendiente.');
+        }
         if (!in_array($data['appointment_time'], $this->allowedSlots(), true)) {
             throw new DomainException('La hora seleccionada no pertenece al horario permitido.');
         }
@@ -121,7 +125,7 @@ $schedule */
                      room_id = :room_id,
                      appointment_date = :appointment_date,
                      appointment_time = :appointment_time
-                 WHERE id = :id AND status = 'scheduled'"
+                 WHERE id = :id AND status IN ('solicitada', 'confirmada')"
             );
             $statement->execute([
                 'id' => $appointmentId,
@@ -135,6 +139,49 @@ $schedule */
             }
         });
     }
+
+    public function assertValidTransition(string $currentStatus, string $nextStatus): void
+    {
+        if (!AppointmentStatus::canTransition($currentStatus, $nextStatus)) {
+            throw new DomainException(
+                "La cita no puede pasar de '{$currentStatus}' a '{$nextStatus}'."
+            );
+        }
+    }
+    public function transition(int $id, string $targetStatus, int $userId): void
+{
+    $appointment = $this->appointments->find($id);
+
+    if ($appointment === null) {
+        throw new DomainException('La cita no existe.');
+    }
+
+    $currentStatus = (string) $appointment['status'];
+
+    AppointmentStatus::assertCanTransition($currentStatus, $targetStatus);
+
+    if ($targetStatus === AppointmentStatus::ATTENDED) {
+        $moment = new DateTimeImmutable(
+            $appointment['appointment_date'] . ' ' . $appointment['appointment_time']
+        );
+        if ($moment > new DateTimeImmutable('now')) {
+            throw new DomainException('No se puede marcar como atendida una cita que aún no ha ocurrido.');
+        }
+    }
+
+    $applied = match ($targetStatus) {
+        AppointmentStatus::CONFIRMED => $this->appointments->confirm($id, $userId),
+        AppointmentStatus::CANCELLED => $this->appointments->cancel($id, $userId),
+        AppointmentStatus::ATTENDED => $this->appointments->complete($id, $userId),
+        AppointmentStatus::NO_SHOW => $this->appointments->noShow($id, $userId),
+        default => false,
+    };
+
+    if (!$applied) {
+        throw new DomainException('No fue posible aplicar el cambio de estado solicitado.');
+    }
+}
+
     /** @return list<string> */
     private function allowedSlots(): array
     {

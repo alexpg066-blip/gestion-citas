@@ -54,10 +54,13 @@ function format_time(string $time): string
 }
 function appointment_status_label(string $status): string
 {
-    return match ($status) {
-        'scheduled' => 'Programada',
-        'completed' => 'Atendida',
-        'cancelled' => 'Cancelada',
-        default => ucfirst($status),
+    return App\Domain\AppointmentStatus::label($status);
+    return match (strtolower(trim($status))) {
+        'solicitada', 'scheduled' => 'Solicitada',
+        'confirmada' => 'Confirmada',
+        'atendida', 'completed' => 'Atendida',
+        'cancelada', 'cancelled' => 'Cancelada',
+        'no_asistio', 'noasistio' => 'No asistió',
+        default => ucfirst(str_replace('_', ' ', $status)),
     };
 }

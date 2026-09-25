@@ -22,6 +22,7 @@ $errorFlash = flash('error');
                 <a href="<?= e(url('/')) ?>">Inicio</a>
                 <a href="<?= e(url('/doctors')) ?>">Medicos</a>
                 <a href="<?= e(url('/patients')) ?>">Pacientes</a>
+                <a href="<?= e(url('/rooms')) ?>">Consultorios</a>
                 <a href="<?= e(url('/appointments')) ?>">Citas</a>
                 <a href="<?= e(url('/appointments/create')) ?>">Asignar cita</a>
             </nav>
